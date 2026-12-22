@@ -7,10 +7,10 @@ It is my own setup, shared as a starting point. The approved models in `policy.j
 ## Install
 
 ```sh
-git clone https://github.com/iledesma08/autonomous-model-routing ~/.agents/skills/autonomous-model-routing
+npx skills add iledesma08/istack --skill autonomous-model-routing
 ```
 
-If your agent reads skills from another folder, clone or link it there (Claude Code: `~/.claude/skills/`).
+Or clone `iledesma08/istack` and copy or link `skills/autonomous-model-routing` into `~/.agents/skills/autonomous-model-routing` (or `~/.claude/skills/` for Claude Code).
 
 ## What it needs
 
@@ -45,4 +45,4 @@ Reach and quota come from T3 Code's local caches. Scores and cost per task come 
 
 ## License
 
-[MIT](LICENSE)
+[MIT](../../LICENSE)

@@ -18,14 +18,10 @@ It is meant for work that deserves this process. For a trivial edit, ask your ag
 With the [skills CLI](https://github.com/vercel-labs/skills):
 
 ```sh
-npx skills add iledesma08/delivery-cycle
+npx skills add iledesma08/istack --skill delivery-cycle
 ```
 
-Or clone it into your agent's skills folder, for example for Claude Code:
-
-```sh
-git clone https://github.com/iledesma08/delivery-cycle ~/.claude/skills/delivery-cycle
-```
+Or copy `skills/delivery-cycle` from `iledesma08/istack` into your agent's skills folder (for example `~/.claude/skills/delivery-cycle` for Claude Code).
 
 It needs Git and Bash. The GitHub CLI (`gh`) helps with PRs and issues.
 
@@ -57,4 +53,4 @@ Besides the skills above, it adapts ideas from `to-spec`, `to-tickets`, `impleme
 
 ## License
 
-[MIT](LICENSE)
+[MIT](../../LICENSE)

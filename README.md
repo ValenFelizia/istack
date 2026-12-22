@@ -1,55 +1,40 @@
-# learn
+# istack
 
-A skill for coding agents (Claude Code, Codex, OpenCode and others) that teaches you a topic over several sessions. The agent writes interactive lessons you open in the browser, asks you to try before it explains, and schedules reviews from what you got right without help.
+A collection of agent skills for Claude Code, Codex, OpenCode, and T3 Code.
 
-It works for an idea, a machine, a repository, a practical skill, an exam, a single document, a human language or a whole field. Each has its own file in [`references/cases`](skills/learn/references/cases).
+## Skills
 
-| A part that turns with its graph | A cache you can address |
-| --- | --- |
-| ![A 3D motor above a torque curve, both controlled by one angle slider](images/motor.png) | ![A 3D cache whose highlighted cells follow an address slider](images/cache.png) |
-
-The screenshots are in Spanish because the agent teaches in your language. The lesson buttons come in Spanish and English.
+| Skill | What it does | Requirements |
+| --- | --- | --- |
+| [`autonomous-model-routing`](skills/autonomous-model-routing/) | Picks a model and effort per task type from live benchmarks, reach, and quota, and formats worker briefs for `delegate_task`. | T3 Code, Node 20+, Artificial Analysis API key |
+| [`delivery-cycle`](skills/delivery-cycle/) | Takes a PR, issue, plan, or idea from analysis to a reviewed, uncommitted change, stopping before commit for approval. | Git, Bash (`gh` optional) |
+| [`learn`](skills/learn/) | Teaches a topic over multiple sessions with interactive browser lessons and spaced review. | Python 3.9+, Chrome or Chromium |
 
 ## Install
 
+Install all skills with the [skills CLI](https://github.com/vercel-labs/skills):
+
 ```sh
-npx skills add iledesma08/learn
+npx skills add iledesma08/istack
 ```
 
-Or copy the folder `skills/learn` into your agent's skills folder (`~/.claude/skills/` for Claude Code).
+Or install a single skill:
 
-## Use
-
-```
-/learn how a brushless motor works
-/learn this repository
-/learn            # continue where you left off
+```sh
+npx skills add iledesma08/istack --skill learn
+npx skills add iledesma08/istack --skill delivery-cycle
+npx skills add iledesma08/istack --skill autonomous-model-routing
 ```
 
-The skill only runs when you call it. Your topics are plain files in `~/learning/<topic>/`. When you finish a lesson, copy the results it gives you and paste them in the chat.
-
-## Requirements
-
-- Python 3.9 or newer. There are no packages to install. It has been used on Linux only.
-- Chrome or Chromium, so the agent can check each lesson and look at it before you do. If it is not found, set `CHROME_PATH`.
-
-Optional:
-
-- [TextFold](https://github.com/chenxiachan/textfold), for texts you can read at five levels of detail: `uv tool install textfold==0.10.62`.
-- Other skills it can use when installed: `sculta` (3D models), `visualize` (simulations), `diagram-design`, `archify`, `prototype`, `research` and `humanizer`.
-
-## Lessons on your phone
-
-The skill can publish the topics you choose with GitHub Pages. It asks first, because those pages are public. See [`publish.md`](skills/learn/references/publish.md).
+Without the CLI, clone this repository and copy or symlink the folders you want from `skills/` into your agent's skills directory (for example `~/.agents/skills/` or `~/.claude/skills/`).
 
 ## Tests
 
 ```sh
-cd skills/learn/scripts && python3 test_learn.py
+python3 skills/learn/scripts/test_learn.py
+node --test skills/autonomous-model-routing/route.test.mjs
 ```
 
-## Credits
+## License
 
-The idea of a workspace with a mission, sources and a glossary comes from the `teach` skill by [Matt Pocock](https://github.com/mattpocock/skills).
-
-The code is under the [MIT licence](LICENSE). It includes [three.js](skills/learn/kit/three/LICENSE) and [KaTeX](skills/learn/kit/katex/LICENSE), both MIT, and the font [Atkinson Hyperlegible Next](skills/learn/kit/fonts/OFL.txt), under the SIL Open Font License.
+[MIT](LICENSE)
