@@ -1,13 +1,29 @@
 ---
 name: read-document
-description: Read or extract content from PDF, DOCX, PPTX or XLSX files as searchable Markdown, scans included. Use before reading a document of more than a few pages, or a folder of them. Not for creating or editing them.
+description: Read or extract content from PDF, DOCX, PPTX or XLSX files as searchable Markdown, scans included. Use before reading an Office file, a PDF of more than a few pages, or a folder of documents. Not for creating or editing them.
 ---
 
 # Read a document
 
-Convert once, search the Markdown, read only the pages you need.
+## Decide whether to convert
 
-**Open the original instead** when it has 1-3 pages (`pdfinfo FILE` gives the count), or when the job is to edit, fill in, sign or merge it.
+Take the route with the fewest calls: each one resends your whole context, which often costs more than the document. For a PDF, one call tells you which row applies, and may already hold the answer:
+
+```sh
+pdfinfo FILE.pdf | grep Pages; pdftotext -layout -l 3 FILE.pdf - | head -c 12000
+```
+
+| Document | Do |
+| --- | --- |
+| PDF of 1-3 pages with text | Use the text that call printed |
+| Scan of 1-3 pages (little or no text printed), or a photo | Look at the page image (step 3) |
+| Long PDF, and you know which pages you need | Read only those: `pdftotext -layout -f 412 -l 413 FILE.pdf -`, or the image if scanned |
+| Any other long PDF, a folder, or a Word, PowerPoint or Excel file of any length | Convert it (below) |
+| To edit, fill in, sign or merge | Work on the original, not the Markdown |
+
+## Convert
+
+Convert once, search the Markdown, read only the pages you need.
 
 **Sensitive documents** (IDs, birth certificates, medical, bank): ask the user before converting. Use `--private`, which keeps the text out of the library, then `--clean` when you finish.
 

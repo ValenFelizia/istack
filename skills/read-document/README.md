@@ -5,6 +5,7 @@ A skill that lets a coding agent read long PDF, Word, PowerPoint and Excel files
 - **It picks the tool.** `pdftotext` for PDFs with text, Tesseract OCR for scanned pages, and [MarkItDown](https://github.com/microsoft/markitdown) for Office files. Everything runs on your machine.
 - **It keeps page numbers.** `<!-- page 412 -->` in the Markdown is page 412 of the PDF, or slide 412. Word files have no page marks, and Excel files get a heading per sheet.
 - **It says what to distrust.** It names the pages with doubtful OCR, probably damaged equations or no text, so the agent looks at the original.
+- **It skips the conversion when it isn't worth it.** For a PDF of one to three pages, or a page you name, the agent reads the text or looks at the page directly.
 - **It converts once.** The Markdown stays in `~/Documents/markdown-library/`, and is reused even if you move or rename the file.
 - **It asks about sensitive documents.** If a name suggests an ID, medical or bank document, it stops until you choose. It judges by the file and folder names, not the content. With `--private` the text stays out of the library.
 
