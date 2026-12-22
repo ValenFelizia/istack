@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="%LANG%" data-topic="%TOPIC%" data-lesson="%LESSON%">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>%TITLE%</title>
+<link rel="stylesheet" href="../../_kit/katex/katex.min.css">
+<link rel="stylesheet" href="../../_kit/lesson.css">
+</head>
+<body>
+%UNSTYLED%
+<main>
+<header>
+<p class="where">%TOPIC% · %NUMBER%</p>
+<h1>%TITLE%</h1>
+<p class="goal">TODO what the learner can do at the end, and why the mission needs it</p>
+</header>
+
+<section class="beat">
+<h2>TODO the problem</h2>
+<div data-ex="%NUMBER%-p1"></div>
+</section>
+
+<section class="beat" data-after="%NUMBER%-p1">
+<h2>TODO the explanation</h2>
+<figure id="%NUMBER%-v1" data-visual="TODO the kind">
+<div id="visual"></div>
+<figcaption>TODO what it shows, in words</figcaption>
+</figure>
+</section>
+
+<section class="beat" data-after="%NUMBER%-p1">
+<h2>TODO practice</h2>
+<div data-ex="%NUMBER%-q1"></div>
+<div data-ex="%NUMBER%-q2"></div>
+</section>
+</main>
+
+<script type="application/json" id="exercises">
+[
+ {"id": "%NUMBER%-p1", "type": "choice", "pre": true, "prompt": "TODO", "options": [], "solution": "TODO", "proof": "TODO"},
+ {"id": "%NUMBER%-q1", "type": "number", "objective": "TODO", "prompt": "TODO", "answer": 0, "hints": [], "solution": "TODO", "proof": "TODO"},
+ {"id": "%NUMBER%-q2", "type": "recall", "transfer": true, "objective": "TODO", "prompt": "TODO", "rubric": [], "hints": [], "solution": "TODO", "proof": "TODO"}
+]
+</script>
+<script src="../../_kit/katex/katex.min.js"></script>
+<script src="../../_kit/katex/auto-render.min.js"></script>
+<script src="../../_kit/lesson.js"></script>
+<script src="../../_kit/visual.js"></script>
+</body>
+</html>
