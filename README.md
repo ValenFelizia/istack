@@ -54,3 +54,7 @@ It also mentions `pr-reviewer` and `autonomous-model-routing`, two personal skil
 ## Credits
 
 Besides the skills above, it adapts ideas from `to-spec`, `to-tickets`, `implement-spec`, `retro` and `chief-of-staff` (mattpocock/skills), and from `architect`, `in-your-own-words`, `show-me-your-work` and `ketchup` (pstack).
+
+## License
+
+[MIT](LICENSE)
