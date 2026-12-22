@@ -1,25 +1,51 @@
 {
   "indexVersion": 5,
   "maxEffort": "xhigh",
+  "reserve": {
+    "claude-opus": ["complex", "hardest"]
+  },
   "roles": {
     "scout": { "floor": 33, "for": "scans, logs, external docs, routine Markdown" },
-    "simple": { "floor": 36, "for": "bounded or mechanical edits, unit tests, exact-value tweaks" },
-    "implement": { "floor": 48, "for": "small features and edits that need some judgment" },
+    "simple": { "floor": 34, "for": "bounded or mechanical edits, unit tests, exact-value tweaks" },
+    "implement": { "floor": 48, "prefer": ["gemini-helium"], "for": "small features and edits that need some judgment" },
     "complex": { "floor": 56, "for": "architecture, root causes, multi-file work, review, creative direction" },
     "hardest": { "floor": 56, "pick": "score", "for": "TASK-DEEP, or complex already failed" }
   },
   "lanes": [
-    { "provider": "claudeAgent", "families": ["claude-opus", "claude-sonnet", "claude-haiku"] },
+    {
+      "provider": "claudeAgent",
+      "families": ["claude-opus", "claude-sonnet", "claude-haiku"],
+      "maxEffortByFamily": { "claude-sonnet": "medium" }
+    },
     { "provider": "codex", "families": ["gpt-astra", "gpt-sol", "gpt-terra"] },
     { "provider": "antigravity", "models": "^gemini-", "windows": "^gemini", "families": ["gemini-neon", "gemini-helium", "gemini-carbon"] },
     {
       "provider": "opencode",
+      "label": "opencode-go",
       "models": "^opencode-go/(?!.*-free$)",
+      "windows": "^go_",
       "families": ["deepseek-flash"],
       "costFactor": 0.17,
       "why": "OpenCode Go: 10 USD a month cover 60 USD of DeepSeek at list price"
     },
-    { "provider": "opencode", "models": "^opencode(-go)?/.*-free$", "families": ["deepseek-flash", "muse-ember", "subq-savant"], "costFactor": 0 }
+    {
+      "provider": "opencode",
+      "label": "opencode free",
+      "models": "^opencode(-go)?/.*-free$",
+      "windows": "^(?!go_)",
+      "families": ["deepseek-flash", "muse-ember", "subq-savant"],
+      "costFactor": 0
+    },
+    {
+      "provider": "opencode",
+      "label": "agentrouter",
+      "models": "^agentrouter/",
+      "windows": "^(?!go_)",
+      "families": ["deepseek-flash"],
+      "maxEffort": "high",
+      "costFactor": 1,
+      "why": "agentrouter fallback (low/medium/high only)"
+    }
   ],
   "lastResort": "opencode ccad/qwen4-35b (non-commercial work only), then opencode/iceman-free"
 }

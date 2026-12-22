@@ -35,6 +35,15 @@ export function newer(a, b, released = {}) {
   return from || to ? !from : p > q;
 }
 
+/** DeepSeek charges double Mon-Fri 01:00-04:00 and 06:00-10:00 UTC. */
+export function isDeepSeekPeak(now = Date.now()) {
+  const d = new Date(now);
+  const day = d.getUTCDay();
+  if (day === 0 || day === 6) return false;
+  const h = d.getUTCHours();
+  return (h >= 1 && h < 4) || (h >= 6 && h < 10);
+}
+
 /** "out": a window is spent. "scarce": under 10 % left, or under 5 % a day until it resets. */
 export function quota(windows, now) {
   const live = windows.filter((w) => !w.resetsAt || Date.parse(w.resetsAt) > now);
@@ -43,7 +52,8 @@ export function quota(windows, now) {
   const scarce = live.find((w) => {
     const left = 100 - w.usedPercent;
     const days = w.resetsAt ? (Date.parse(w.resetsAt) - now) / DAY : 0;
-    return left < 10 || (days > 1 && left / days < 5);
+    const periodDays = w.windowDurationMins ? w.windowDurationMins / 1440 : w.kind === "monthly" ? 30 : 7;
+    return left < 10 || (days > 1 && left / days < (100 / periodDays) * 0.35);
   });
   return scarce ? { state: "scarce", window: scarce } : { state: "ok" };
 }
@@ -76,12 +86,13 @@ export function candidates({ policy, providers, data, now }) {
     const usage = p.usageLimits;
     const stale = [p.checkedAt, usage?.checkedAt].find((at) => at && now - Date.parse(at) > DAY);
     if (stale) notes.push(`${lane.provider}: T3 Code last checked it ${stale}, so models and quota may be out of date`);
+    const label = lane.label ?? lane.provider;
     const windows = (usage?.windows ?? []).filter((w) => new RegExp(lane.windows ?? "").test(w.id));
-    if (!windows.length) notes.push(`${lane.provider}: T3 Code does not report its quota; if a target fails on quota, take the next one`);
+    if (!windows.length) notes.push(`${label}: T3 Code does not report its quota; if a target fails on quota, take the next one`);
     const { state, window } = quota(windows, now);
     if (window) {
       const resets = window.resetsAt ? `, resets ${window.resetsAt}` : "";
-      notes.push(`${lane.provider}: quota ${state}, ${window.id} ${Math.round(window.usedPercent)} % used${resets}`);
+      notes.push(`${label}: quota ${state}, ${window.id} ${Math.round(window.usedPercent)} % used${resets}`);
     }
     const reach = p.models.filter((m) => new RegExp(lane.models ?? "").test(m.slug));
     for (const m of reach) {
@@ -98,7 +109,8 @@ export function candidates({ policy, providers, data, now }) {
       const option = m.capabilities?.optionDescriptors?.find((o) => EFFORT_KEYS.includes(o.id) && o.options);
       if (!source || !option) continue;
       const { vendor, efforts } = data.scores[source];
-      const cap = EFFORTS.indexOf(lane.maxEffort ?? policy.maxEffort);
+      const fam = family(m.slug);
+      const cap = EFFORTS.indexOf(lane.maxEffortByFamily?.[fam] ?? lane.maxEffort ?? policy.maxEffort);
       for (const { id: effort } of option.options) {
         if (!efforts[effort] || EFFORTS.indexOf(effort) > cap) continue;
         rows.push({
@@ -121,16 +133,38 @@ export function candidates({ policy, providers, data, now }) {
 }
 
 /** Best effort of each family and lane that clears the role's floor, in the order to try them. */
-export function rank(rows, role, { not, needs = [] } = {}) {
-  const better =
-    role.pick === "score"
-      ? (a, b) => b.score - a.score || a.cost - b.cost
-      : (a, b) => a.cost - b.cost || b.score - a.score;
-  const seen = new Set();
-  return rows
+export function rank(rows, role, { not, needs = [], now = Date.now(), roleName, reserve = {} } = {}) {
+  const eligible = rows
     .filter((r) => r.score >= role.floor && r.quota !== "out")
     .filter((r) => r.vendor !== not && needs.every((n) => r.inputs.includes(n)))
-    .sort((a, b) => (a.quota === "scarce") - (b.quota === "scarce") || better(a, b))
+    .filter((r) => !roleName || !reserve[r.family] || reserve[r.family].includes(roleName));
+  const peak = isDeepSeekPeak(now);
+  const paidByState = new Map();
+  if (!peak) {
+    for (const r of eligible) {
+      if (r.family === "deepseek-flash" && r.target.model.startsWith("opencode-go/") && r.cost > 0) {
+        const prev = paidByState.get(r.quota);
+        if (prev === undefined || r.cost < prev) paidByState.set(r.quota, r.cost);
+      }
+    }
+  }
+  const sortCost = (r) =>
+    !peak && r.family === "deepseek-flash" && r.cost === 0 && paidByState.has(r.quota)
+      ? paidByState.get(r.quota)
+      : r.cost;
+  const preferRank = (r) => {
+    if (!role.prefer?.length) return 0;
+    const i = role.prefer.indexOf(r.family);
+    return i < 0 ? role.prefer.length : i;
+  };
+  const goPref = (r) => (r.target.model.startsWith("opencode-go/") ? 0 : 1);
+  const better =
+    role.pick === "score"
+      ? (a, b) => b.score - a.score || sortCost(a) - sortCost(b)
+      : (a, b) => sortCost(a) - sortCost(b) || b.score - a.score;
+  const seen = new Set();
+  return eligible
+    .sort((a, b) => (a.quota === "scarce") - (b.quota === "scarce") || preferRank(a) - preferRank(b) || better(a, b) || goPref(a) - goPref(b))
     .filter((r) => {
       const key = `${r.door} ${r.family}`;
       return !seen.has(key) && seen.add(key);
@@ -216,13 +250,14 @@ async function main(argv) {
   if (Math.floor(data.indexVersion) !== policy.indexVersion) {
     notes.push(`Intelligence Index is now v${data.indexVersion}; the floors in policy.json were set for v${policy.indexVersion} and need a look`);
   }
-  const found = candidates({ policy, providers: readProviders(policy), data, now: Date.now() });
+  const now = Date.now();
+  const found = candidates({ policy, providers: readProviders(policy), data, now });
   notes.push(...found.notes);
 
   if (roleName === "--proposals") {
     for (const [name, r] of Object.entries(policy.roles)) {
       // Quota comes and goes; whether a family earns approval does not depend on it.
-      const all = rank(found.rows.map((x) => ({ ...x, quota: "ok" })), r);
+      const all = rank(found.rows.map((x) => ({ ...x, quota: "ok" })), r, { now, roleName: name, reserve: policy.reserve });
       const best = all.findIndex((x) => x.approved);
       for (const x of best < 0 ? all : all.slice(0, best)) console.log(`${name.padEnd(10)} ${x.family.padEnd(16)} ${line(x)}`);
     }
@@ -234,7 +269,7 @@ async function main(argv) {
     const needs = argv.includes("--needs") ? (flag("--needs") ?? "").toLowerCase().split(",") : [];
     const bad = needs.find((n) => !kinds.has(n));
     if (bad !== undefined) throw new Error(`unknown input "${bad}". Known: ${[...kinds].join(", ")}`);
-    const picks = rank(found.rows.filter((r) => r.approved), role, { not, needs });
+    const picks = rank(found.rows.filter((r) => r.approved), role, { not, needs, now, roleName, reserve: policy.reserve });
     if (argv.includes("--json")) return console.log(JSON.stringify({ picks, notes, lastResort: policy.lastResort }));
     console.log("score  USD/task  target (try in this order)");
     for (const r of picks) console.log(line(r));
